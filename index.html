@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="알뜰폰 할인 종료일과 혜택 지급일을 계산하고, 언제 갈아타면 가장 저렴한지 비교해요.">
+  <title>알뜰폰 갈아타기 계산기 · 현실주의 자취생활</title>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, "Malgun Gothic", sans-serif;
+  color: #49382b;
+  background: #fff6e6;
+  --paper: #fffdf8;
+  --line: #e2d3be;
+  --ink: #49382b;
+  --secondary: #695645;
+  --accent: #80502c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; line-height: 1.55; }
+.wrap { width: min(100% - 32px, 1056px); margin-inline: auto; }
+.masthead { padding: 30px 0 27px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 750; font-size: .9rem; }
+a { color: inherit; text-underline-offset: .22em; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.65rem); letter-spacing: -.05em; line-height: 1.15; margin: 13px 0 9px; }
+h2 { font-size: 1.17rem; margin: 0 0 13px; letter-spacing: -.035em; }
+h3 { font-size: 1rem; margin: 0 0 7px; }
+p { margin: 5px 0 9px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 22px; }
+.panel { padding: 19px; background: var(--paper); border: 1px solid var(--line); border-radius: 17px; margin-bottom: 14px; }
+.result-panel { background: #fffaf0; border-top: 4px solid var(--accent); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+label { display: block; font-size: .88rem; font-weight: 650; min-width: 0; }
+input:not([type="checkbox"]), select, textarea {
+  display: block; min-height: 44px; width: 100%; min-width: 0; padding: 8px 9px;
+  margin-top: 4px; background: #fff; border: 1px solid #ad9a82; border-radius: 8px;
+  font: inherit; font-size: 1rem; color: inherit;
+}
+input[type="checkbox"] { width: 19px; height: 19px; margin: 0 5px 0 0; accent-color: var(--accent); vertical-align: middle; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #925d35; outline-offset: 2px; }
+button { cursor: pointer; min-height: 44px; border-radius: 9px; color: var(--ink); background: #f9ecdb; border: 1px solid var(--line); padding: 7px 11px; font: inherit; font-size: .87rem; font-weight: 670; }
+button:hover:not(:disabled) { background: #f1dcc5; }
+button:disabled { opacity: .55; cursor: default; }
+.secondary { margin-top: 8px; }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.hint, small { color: var(--secondary); font-size: .82rem; }
+small { font-weight: 550; }
+details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 7px; }
+summary { cursor: pointer; min-height: 36px; padding: 5px 0; font-weight: 680; font-size: .9rem; }
+details > .fields, details > label { margin-top: 7px; }
+.check { display: flex; align-items: center; min-height: 42px; gap: 4px; }
+.benefit-card { padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-top: 13px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-head button { background: transparent; }
+.result-block { border-top: 1px solid var(--line); padding-top: 11px; margin-top: 12px; }
+.number { font-size: 1.14rem; font-weight: 760; }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+th, td { padding: 6px 3px; text-align: left; border-bottom: 1px solid var(--line); }
+th:last-child, td:last-child { text-align: right; }
+.actions { padding: 0 5px 12px; }
+.actions > label { min-height: 35px; display: flex; align-items: center; }
+footer { padding-block: 23px; font-size: .84rem; color: var(--secondary); }
+@media (max-width: 740px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .panel { padding: 15px; }
+  .masthead { padding: 23px 0 19px; }
+  #calculator { display: contents; }
+  #calculator > section:first-child { order: 0; }
+  .results { order: 1; margin-bottom: 8px; }
+  #benefit-section { order: 2; }
+  #calculator > section:last-child { order: 3; }
+}
+@media (max-width: 365px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+
+.unit-input { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.unit-input input { margin: 0; }
+.unit-input > span { flex: none; color: var(--secondary); font-size: .82rem; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #f1dfca; }
+.benefit-quick, .duration-quick { margin-top: 5px; }
+.other-benefits { margin-top: 8px; }
+.recommendation { border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; margin-top: 8px; background: var(--paper); }
+.recommendation.primary { background: #faead7; border-color: #caa37b; }
+.recommendation h3 { font-size: clamp(1.2rem, 5vw, 1.55rem); line-height: 1.15; font-weight: 850; margin: 0 0 5px; }
+.move-date { font-size: clamp(1.25rem, 5.6vw, 1.8rem); line-height: 1.2; font-weight: 820; letter-spacing: -.04em; margin: 0 0 5px; }
+.recommendation-condition { font-size: .83rem; font-weight: 700; margin: 0; }
+.recommendation .hint { margin: 4px 0 0; }
+.verify { color: #8a2c27; background: #fff0e8; border-left: 3px solid #a9463c; border-radius: 5px; margin-top: 12px; padding: 8px 10px; font-size: .84rem; }
+.verify ul { padding-left: 17px; margin: 4px 0 0; }
+.verify li + li { margin-top: 4px; }
+.delivery-hint { margin: 9px 0 0; }
+.mobile-shortcuts { display: none; }
+@media (max-width: 740px) {
+  .mobile-shortcuts { display: flex; gap: 12px; margin-top: 8px; }
+  .mobile-shortcuts a, a.mobile-shortcuts { min-height: 44px; align-items: center; display: flex; font-size: .85rem; font-weight: 720; }
+}
+
+/* Compact input spacing with full-size tap areas. */
+.masthead { padding-block: 20px 16px; }
+h1 { margin-block: 7px 5px; }
+h2 { margin-bottom: 8px; }
+.panel { padding: 13px; border-radius: 13px; margin-bottom: 9px; }
+.layout { margin-top: 12px; gap: 13px; }
+.fields { gap: 7px 9px; }
+details { margin-top: 7px; padding-top: 4px; }
+summary { min-height: 44px; padding-block: 10px; }
+.quick { margin-top: 5px; }
+.duration-quick { margin-top: 3px; }
+.discount-cards { margin: 7px 0 0; border: 0; padding: 0; min-width: 0; }
+.discount-cards legend { padding: 0; font-size: .88rem; font-weight: 700; margin-bottom: 3px; }
+.discount-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.discount-options button { padding: 5px 3px; min-height: 48px; line-height: 1.24; }
+.discount-options strong { display: block; font-size: .83rem; }
+.discount-options small { display: block; font-size: .7rem; }
+.discount-options button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.moyo-guide { margin-top: 4px; }
+.moyo-guide ol, .stage-schedule { padding-left: 20px; margin: 0 0 5px; }
+.moyo-guide ol, .moyo-guide p { font-size: .84rem; margin-top: 2px; }
+.benefit-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.benefit-quick button { padding-inline: 5px; }
+.benefit-card { padding: 8px 9px 9px; margin-top: 7px; border-left: 3px solid var(--benefit-line, var(--line)); }
+.card-head h3 { display: flex; align-items: center; gap: 5px; margin: 0; }
+.card-head button { padding-inline: 7px; }
+.benefit-mark { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 5px; font-size: .72rem; font-weight: 800; color: var(--benefit-ink); background: var(--benefit-tint); }
+[data-preset="monthly"], [data-preset="once"], [data-add="monthly"], [data-add="once"] { --benefit-ink: #145d3d; --benefit-line: #78b697; --benefit-tint: #e7f5ed; }
+[data-preset="milli"], [data-add="milli"] { --benefit-ink: #594200; --benefit-line: #d6ae48; --benefit-tint: #fff3cb; }
+[data-preset="market"], [data-add="market"] { --benefit-ink: #8c353e; --benefit-line: #d38288; --benefit-tint: #fce9ea; }
+[data-preset="mart"], [data-add="mart"] { --benefit-ink: #514484; --benefit-line: #a59ac7; --benefit-tint: #f2edf9; }
+button[data-add] { color: var(--benefit-ink, var(--ink)); border-color: var(--benefit-line, var(--line)); background: var(--benefit-tint, #f9ecdb); }
+button[data-add][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--benefit-ink, var(--accent)); }
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 44px; gap: 6px; align-items: end; }
+.stage-row + .stage-row { margin-top: 5px; }
+.stage-note { margin: 4px 0 0; }
+.benefit-caution { color: #8a2c27; margin-bottom: 0; }
+.recommendation { padding: 8px 10px; margin-top: 6px; }
+.verify { margin-top: 8px; }
+@media (max-width: 740px) {
+  .wrap { width: min(100% - 22px, 1056px); }
+  .layout { gap: 0; }
+  .mobile-shortcuts { margin-top: 2px; }
+}
+@media (max-width: 365px) {
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.plan-prices { margin-top: 7px; }
+
+</style>
+  
+  
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="https://blog.naver.com/onedong96">현실주의 자취생활 <span aria-hidden="true">🐱</span></a>
+    <h1>알뜰폰 갈아타기 계산기</h1>
+    <p>할인은 언제 끝나고, 마지막 혜택까지 기다리는 게 이득일까요?</p>
+  </div>
+</header>
+<main class="wrap layout">
+  <form id="calculator" novalidate>
+    <section class="panel">
+      <h2>현재 요금제</h2>
+      <div class="fields">
+        <label>개통일<input name="start" type="date"></label>
+        <label data-group="months">할인 개월 수<span class="unit-input"><input name="months" type="number" min="1" max="120" inputmode="numeric"><span aria-hidden="true">개월</span></span></label>
+      </div>
+      <div class="quick duration-quick" data-group="months"><button type="button" data-months="6" aria-pressed="false">6개월</button><button type="button" data-months="7" aria-pressed="false">7개월</button></div>
+      <fieldset class="discount-cards">
+        <legend>할인 기간 산정 방식</legend>
+        <div class="discount-options">
+          <button type="button" data-mode="anniversary" aria-pressed="false"><strong>일할계산</strong><small>개통일 기준</small></button>
+          <button type="button" data-mode="inclusive" aria-pressed="false"><strong>월할계산</strong><small>개통월 포함</small></button>
+          <button type="button" data-mode="unknown" aria-pressed="true"><strong>잘 모르겠어요</strong><small>두 방식 비교</small></button>
+        </div>
+      </fieldset>
+      <div class="fields plan-prices">
+        <label><span id="price-label">할인 기간 월 요금</span><input name="low" type="number" min="0" max="10000000" placeholder="원"></label>
+        <label data-group="normal">할인 후 정상 월 요금<input name="normal" type="number" min="0" max="10000000" placeholder="원"></label>
+      </div>
+      <details class="moyo-guide">
+        <summary>내 요금제 할인 방식 찾기</summary>
+        <ol>
+          <li><a href="https://www.moyoplan.com/" target="_blank" rel="noopener">모요 홈 열기 ↗</a> → 아래로 스크롤해 ‘모요와 함께하는 통신사’를 찾아요.</li>
+          <li>가입한 통신사 배너를 누르고, 내 요금제와 같은 망의 할인 안내에서 일할·월할 표기를 확인해요.</li>
+        </ol>
+        <p>일할은 개통일 기준이에요. 월할은 월말에 개통해도 그달을 첫 달로 세요.</p>
+        <p class="hint">같은 통신사도 KT·SKT·LG U+망이나 상품에 따라 기준이 달라질 수 있어요. 개통일부터 180일처럼 일수가 명시돼 있으면 상세 설정에서 직접 입력해 주세요.</p>
+      </details>
+      <details>
+        <summary>종료일 직접 입력 · 할인·해지 조건</summary>
+        <div class="fields">
+          <label>할인 방식 상세 선택<select name="mode" data-rule></select></label>
+          <label data-group="days">개통일을 포함한 할인 일수<input name="days" type="number" min="1" max="3650"></label>
+          <label data-group="fixed">확인한 마지막 할인일<input name="last" type="date"></label>
+          <label>대응일이 없는 달의 처리<select name="edge"><option value="">두 경우 모두 계산</option><option value="transition">말일부터 정상 요금</option><option value="through">말일까지 할인</option></select></label>
+          <label>할인 종료월 요금<select name="transition"><option value="">할인·정상 요금을 각각 일할 계산</option><option value="whole">종료월 전체를 정상 요금으로 일할 계산</option></select></label>
+          <label>해지월 기본료<select name="cancelMode"><option value="">이용일만 일할 계산</option><option value="lose">해지월 할인 제외 후 일할 계산</option><option value="full">해지월 기본료 전액 청구</option></select></label>
+          <label>번호이동 당일 요금을 내는 곳<select name="dayOwner"><option value="">새 통신사</option><option value="old">기존 통신사</option></select></label>
+          <label>의무 유지 마지막 날<input name="holdUntil" type="date"></label>
+          <label>의무 유지 전 이동 시 반환금<input name="holdFee" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label>위약금<input name="penalty" type="number" min="0" max="10000000" placeholder="원"></label>
+        </div>
+      </details>
+    </section>
+    <section class="panel" id="benefit-section">
+      <h2>추가 혜택 <small>선택</small></h2>
+      <div class="quick benefit-quick" aria-label="자주 쓰는 혜택">
+        <button type="button" data-add="monthly">+ 네이버페이 매달</button>
+        <button type="button" data-add="once">+ 네이버페이 회차별</button>
+        <button type="button" data-add="milli" aria-pressed="false">+ 밀리의 서재</button>
+        <button type="button" data-add="market">+ M마켓 포인트</button>
+        <button type="button" data-add="mart">+ 마트 상품권</button>
+      </div>
+      <details class="other-benefits">
+        <summary>다른 혜택</summary>
+        <div class="quick" aria-label="다른 혜택">
+          <button type="button" data-add="store">+ 편의점 상품권</button>
+          <button type="button" data-add="sim" aria-pressed="false">+ 유심비 무료</button>
+          <button type="button" data-add="delivery" aria-pressed="false">+ 배송비 무료</button>
+          <button type="button" data-add="custom">+ 직접 입력</button>
+        </div>
+      </details>
+      <div id="benefits"></div>
+      <p id="benefit-caution" class="hint benefit-caution" hidden>유지 기간을 채워도 지급 전에 요금제를 변경하거나 해지하면 혜택을 못 받을 수 있어요.</p>
+      <a class="mobile-shortcuts back-result" href="#calculation-result">계산 결과 보기 ↑</a>
+    </section>
+    <section class="panel" id="next-plan">
+      <h2>다음 요금제 <small>선택</small></h2>
+      <label>다음 요금제 월 요금<input name="nextLow" type="number" min="0" max="10000000" placeholder="모르면 비워 두세요"></label>
+      <details>
+        <summary>다음 요금제 할인과 이동 조건</summary>
+        <div class="fields">
+          <label>다음 요금제 할인 방식<select name="nextMode" data-rule></select></label>
+          <label data-next="months">다음 요금제 할인 개월 수<input name="nextMonths" type="number" min="1" max="120"></label>
+          <label data-next="days">다음 요금제 할인 일수<input name="nextDays" type="number" min="1" max="3650"></label>
+          <label data-next="fixed">다음 요금제 마지막 할인일<input name="nextLast" type="date"></label>
+          <label data-next="normal">다음 요금제 정상 월 요금<input name="nextNormal" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label data-next="edge">다음 요금제 월말 처리<select name="nextEdge"><option value="">두 경우 모두 계산</option><option value="transition">말일부터 정상 요금</option><option value="through">말일까지 할인</option></select></label>
+          <label>유심비<input name="sim" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label>배송비<input name="delivery" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label>이동 시 초과요금 등 추가 비용<input name="extra" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label>가장 빠른 개통 가능일<input name="earliest" type="date"></label>
+          <label>다음 요금제 개통 마감일<input name="latest" type="date"></label>
+          <label>비교 종료일<input name="end" type="date"></label>
+        </div>
+        <label>개통 불가 날짜 <input name="blocked" type="text" maxlength="700" placeholder="2027-01-01, 2027-01-02"></label>
+        <label class="check"><input name="weekdays" type="checkbox">평일에만 개통할 수 있어요</label>
+        <p class="hint">번호이동 제한, 공휴일, 가입 채널의 운영 시간에 따라 실제 개통 가능일이 달라요. 확인한 날짜를 입력해 주세요.</p>
+      </details>
+      <a class="mobile-shortcuts back-result" href="#calculation-result">계산 결과 보기 ↑</a>
+    </section>
+  </form>
+  <aside class="results" aria-label="계산 결과">
+    <section class="panel result-panel" id="calculation-result">
+      <h2>언제 갈아타면 좋을까요?</h2>
+      <div id="result" aria-live="polite"></div>
+      <nav class="mobile-shortcuts" aria-label="계산 입력 바로가기">
+        <a href="#benefit-section">혜택 넣기</a><a href="#next-plan">다음 요금 넣기</a>
+      </nav>
+    </section>
+    <section class="actions" aria-label="결과 저장 및 공유">
+      <label class="hint"><input id="allow-share" type="checkbox"> 입력한 날짜와 금액이 공유 링크에 포함돼요</label>
+      <div class="quick">
+        <button type="button" id="share" disabled>링크 복사</button>
+        <button type="button" id="copy" disabled>결과 복사</button>
+        <button type="button" id="calendar" disabled>일정 받기</button>
+        <button type="button" id="reset">초기화</button>
+      </div>
+      <p id="notice" role="status" class="hint"></p>
+      <textarea id="manual-copy" readonly hidden aria-label="복사할 내용"></textarea>
+    </section>
+  </aside>
+</main>
+<footer class="wrap">
+  <a href="https://blog.naver.com/onedong96">현실주의 자취생활</a>
+  <p>돈은 없지만 대충 살기는 싫거든요.</p>
+</footer>
+<script>
+'use strict';
+
+const MVNO = (() => {
+  const DAY = 86400000;
+  const MILLIE_MONTHLY = 11900;
+
+  function parse(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+    const day = Date.parse(value + 'T00:00:00Z') / DAY;
+    return Number.isFinite(day) && iso(day) === value ? day : null;
+  }
+
+  const iso = day => new Date(day * DAY).toISOString().slice(0, 10);
+  const parts = day => {
+    const date = new Date(day * DAY);
+    return [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()];
+  };
+  const monthStart = (day, offset = 0) => {
+    const [year, month] = parts(day);
+    return Date.UTC(year, month + offset, 1) / DAY;
+  };
+  const monthEnd = (day, offset = 0) => monthStart(day, offset + 1) - 1;
+  const addMonths = (day, offset) =>
+    Math.min(monthStart(day, offset) + parts(day)[2] - 1, monthEnd(day, offset));
+
+  function today() {
+    return parse(new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date()));
+  }
+
+  function discounts(start, rule) {
+    const n = rule.months;
+    const period = (label, end, from = start) => ({ label, from, end });
+    if (rule.mode === 'none') return [period('종료일 없음', Infinity)];
+    if (rule.mode === 'fixed') return [period('직접 입력', rule.last + 1)];
+    if (rule.mode === 'days') return [period('개통일 포함 일수', start + rule.days)];
+    if (rule.mode === 'exclude' || rule.mode === 'next') {
+      return [period('개통월 제외', monthStart(start, n + 1),
+        rule.mode === 'next' ? monthStart(start, 1) : start)];
+    }
+
+    const choices = [];
+    if (rule.mode !== 'anniversary') choices.push(period('개통월 포함', monthStart(start, n)));
+    if (rule.mode !== 'inclusive') {
+      const end = addMonths(start, n);
+      const clamped = parts(end)[2] !== parts(start)[2];
+      if (!clamped || rule.edge !== 'through') {
+        choices.push(period(clamped ? '개통일 기준 · 말일부터 정상 요금' : '개통일 기준', end));
+      }
+      if (clamped && rule.edge !== 'transition') {
+        choices.push(period('개통일 기준 · 말일까지 할인', end + 1));
+      }
+    }
+    return choices;
+  }
+
+  function bill(plan, from, end, options = {}) {
+    let sum = 0;
+    for (let day = from; day < end;) {
+      const start = monthStart(day);
+      const next = monthStart(day, 1);
+      const until = Math.min(end, next);
+      const days = until - day;
+      const discounted = Math.max(0, Math.min(until, plan.period.end) - Math.max(day, plan.period.from));
+      const losesDiscount = options.cancelled && options.method === 'lose' && until === end;
+      const lowDays = losesDiscount ? 0 : discounted;
+      const length = next - start;
+      if (options.method === 'full' && until === end && options.cancelled) {
+        sum += lowDays === days ? plan.low : plan.normal;
+      } else if (plan.transition === 'whole' && start < plan.period.end && plan.period.end < next) {
+        sum += Math.round(days * plan.normal / length);
+      } else {
+        sum += Math.round((lowDays * plan.low + (days - lowDays) * plan.normal) / length);
+      }
+      day = until;
+    }
+    return sum;
+  }
+
+  function payments(benefit, activation) {
+    const dates = [];
+    for (let i = 0; i < benefit.count; i++) {
+      const step = i * benefit.every;
+      let from = benefit.first;
+      let to = from;
+      if (benefit.when === 'monthEnd' || benefit.when === 'followingEnd') {
+        const firstMonth = benefit.when === 'followingEnd' ? monthStart(activation, 1) : benefit.first;
+        from = to = monthEnd(firstMonth, step);
+      }
+      if (benefit.when === 'monthly') from = to = addMonths(benefit.first, step);
+      if (benefit.when === 'days') from = to = activation + benefit.offset - 1 + step;
+      if (benefit.when === 'anniversary') from = to = addMonths(activation, benefit.offset + step);
+      if (benefit.when === 'stage') {
+        const month = benefit.offset;
+        from = monthStart(activation, month);
+        to = monthEnd(activation, month);
+        if (benefit.timing === 'mid') {
+          from += 10;
+          to = from + 9;
+        } else if (benefit.timing === 'end') {
+          from = to;
+        }
+      }
+      if (benefit.when === 'mid') {
+        from = monthStart(activation, benefit.offset + step) + 10;
+        to = monthStart(activation, benefit.offset + step) + 19;
+      }
+      if (benefit.overrides[i] != null) from = to = benefit.overrides[i];
+      dates.push({ ...benefit, from, to });
+    }
+    return dates;
+  }
+
+  function paymentStatus(pay, move, active) {
+    const required = pay.qualify == null ? -Infinity : pay.qualify;
+    const first = Math.max(required, pay.active ? Math.max(active, pay.from) : active);
+    const last = Math.max(required, pay.active ? Math.max(active, pay.to) : active);
+    if (move < first) return 'no';
+    if (move > last) return 'yes';
+    return 'maybe';
+  }
+
+  function benefitValue(input, move, scenario) {
+    let money = 0;
+    let other = 0;
+    let returns = 0;
+    let missed = 0;
+    const through = input.end;
+    for (const pay of input.payments) {
+      const included = pay.include ? pay.value : 0;
+      const refundable = pay.refundUntil != null && move <= pay.refundUntil && move <= through &&
+        (!pay.refundUnknown || scenario === 'cautious');
+      if (pay.to < input.today) {
+        if (refundable && (pay.status !== 'schedule' || scenario === 'cautious')) returns += pay.amount;
+        continue;
+      }
+      if (pay.from > through) continue;
+      if (pay.status !== 'schedule') {
+        if (refundable) returns += pay.amount;
+        continue;
+      }
+      const status = paymentStatus(pay, move, input.start);
+      const conditional = status === 'maybe' || pay.to > through || refundable;
+      if (status === 'no' || (conditional && scenario === 'cautious')) {
+        missed += included;
+      } else if (pay.kind === 'money') {
+        money += included;
+      } else {
+        other += included;
+      }
+    }
+
+    for (const balance of input.balances) {
+      if (!balance.include) continue;
+      const canUse = !balance.expires || balance.expires >= input.today;
+      if (canUse && (move > through || balance.safe)) other += balance.value;
+      else if (canUse) missed += balance.value;
+    }
+    const milli = input.milli;
+    if (milli?.include) {
+      const end = Math.min(move, through + 1, milli.last == null ? Infinity : milli.last + 1);
+      if (end > input.today) {
+        const flat = { low: MILLIE_MONTHLY, normal: MILLIE_MONTHLY, period: { from: input.start, end: Infinity } };
+        other += bill(flat, input.today, end);
+      }
+    }
+    return { money, other, returns, missed };
+  }
+
+  function allowed(move, input) {
+    return move >= input.earliest && move <= input.latest &&
+      !input.blocked.has(move) && !(input.weekdays && [0, 6].includes(new Date(move * DAY).getUTCDay()));
+  }
+
+  function evaluate(input, oldPeriod, scenario) {
+    const plan = { ...input.old, period: oldPeriod };
+    const through = input.end + 1;
+    const keep = move => move === through;
+    const rows = [];
+    for (let move = input.today; move <= through; move++) {
+      if (!keep(move) && !allowed(move, input)) continue;
+      const cut = Math.min(through, move + (input.oldOwnsDay ? 1 : 0));
+      const oldBill = bill(plan, input.today, cut, {
+        cancelled: !keep(move), method: input.cancelMode
+      });
+      let fixed = 0;
+      let newBill = 0;
+      let weight = 0;
+      if (!keep(move)) {
+        fixed = input.switchFee + input.extra + input.penalty;
+        if (input.holdUntil != null && move <= input.holdUntil) fixed += input.holdFee;
+        if (input.next) {
+          const variants = discounts(move, input.next.rule);
+          const costs = variants.map(period => bill({ ...input.next, period }, cut, through));
+          newBill = scenario === 'cautious' ? Math.max(...costs) : Math.min(...costs);
+        } else {
+          weight = usageWeight(cut, through);
+        }
+      }
+      const b = benefitValue(input, move, scenario);
+      const cash = oldBill + newBill + fixed + b.returns;
+      rows.push({ move: keep(move) ? null : move, cash, ...b, weight, total: cash - b.money - b.other });
+    }
+    return rows;
+  }
+
+  function usageWeight(from, end) {
+    let weight = 0;
+    for (let day = from; day < end;) {
+      const next = monthStart(day, 1);
+      const until = Math.min(end, next);
+      weight += (until - day) / (next - monthStart(day));
+      day = until;
+    }
+    return weight;
+  }
+
+  function breakEven(rows) {
+    const order = [...rows].sort((a, b) => b.weight - a.weight || a.total - b.total);
+    const hull = [];
+    for (const row of order) {
+      let x = -Infinity;
+      while (hull.length) {
+        const last = hull.at(-1);
+        if (Math.abs(last.row.weight - row.weight) < 1e-10) {
+          x = Infinity;
+          break;
+        }
+        x = (row.total - last.row.total) / (last.row.weight - row.weight);
+        if (x > last.x) break;
+        hull.pop();
+      }
+      if (x !== Infinity) hull.push({ row, x });
+    }
+    return hull.flatMap((item, i) => {
+      const until = hull[i + 1]?.x ?? Infinity;
+      return until >= 0 ? [{ row: item.row, from: Math.max(0, item.x), until }] : [];
+    });
+  }
+
+  return { MILLIE_MONTHLY, parse, iso, parts, today, monthStart, monthEnd, addMonths, discounts,
+    bill, payments, paymentStatus, benefitValue, allowed, evaluate, breakEven };
+})();
+
+if (typeof module === 'object') module.exports = MVNO;
+
+</script>
+<script>
+'use strict';
+
+const C = MVNO;
+const $ = selector => document.querySelector(selector);
+const form = $('#calculator');
+const output = $('#result');
+const list = $('#benefits');
+const stateKey = 'mvno-calculator-v1';
+const MAX_BENEFITS = 12;
+const won = value => Math.round(value).toLocaleString('ko-KR') + '원';
+const date = day => C.iso(day).replaceAll('-', '.');
+const words = {
+  unknown: '어떤 기준인지 모르겠어요', inclusive: '개통월 포함',
+  anniversary: '개통일 기준 만 개월', fixed: '확인한 종료일 직접 입력',
+  none: '할인 종료일 없음', exclude: '개통월 제외 · 개통월에도 할인',
+  next: '개통월 제외 · 다음 달부터 할인', days: '개통일 포함 지정 일수'
+};
+const presets = {
+  monthly: ['네이버페이 월별 페이백', 'money', 'followingEnd'],
+  once: ['네이버페이 회차별 지급', 'money', 'stage'],
+  mart: ['마트 상품권', 'other', 'stage'],
+  milli: ['밀리의 서재 구독', 'subscription', 'monthly'],
+  market: ['M마켓 포인트', 'other', 'monthEnd'],
+  store: ['편의점 상품권', 'other', 'once'],
+  sim: ['유심비 무료', 'waiver', 'once'],
+  delivery: ['배송비 무료', 'waiver', 'once'],
+  custom: ['기타 혜택', 'other', 'once']
+};
+const frequencies = {
+  once: '직접 지정한 날짜에 한 번', followingEnd: '개통 다음 달 말부터 매월 말일', monthEnd: '지정한 달부터 매월 말일',
+  monthly: '매달 같은 날짜 · 없으면 말일', days: '개통일 포함 N일째부터',
+  anniversary: '개통일 기준 만 N개월부터', mid: '개통월에서 M+N개월 뒤 중순'
+};
+
+for (const select of document.querySelectorAll('[data-rule]')) {
+  for (const [mode, label] of Object.entries(words)) select.add(new Option(label, mode));
+}
+form.elements.nextMode.value = 'none';
+const controls = Array.from(form.elements).filter(input => input.name && !input.closest('.benefit-card'));
+let calendar = [];
+let loadedFromLink = false;
+
+function readControl(input) {
+  return input.type === 'checkbox' ? input.checked : input.value;
+}
+
+function applyControls(inputs, saved) {
+  for (const input of inputs) {
+    if (!Object.hasOwn(saved, input.name)) continue;
+    const value = saved[input.name];
+    if (input.type === 'checkbox' && typeof value === 'boolean') input.checked = value;
+    if (input.type !== 'checkbox' && typeof value === 'string') {
+      input.value = value.slice(0, 700);
+      if (input.tagName === 'SELECT' && input.selectedIndex === -1) input.selectedIndex = 0;
+    }
+  }
+}
+
+function addStage(container, saved = {}) {
+  if (container.children.length >= 12) return;
+  const row = document.createElement('div');
+  row.className = 'stage-row';
+  row.innerHTML = `<label>지급 개월<span class="unit-input"><input name="month" type="number" min="1" max="120" inputmode="numeric"><span aria-hidden="true">개월</span></span></label>
+    <label>지급 금액<span class="unit-input"><input name="amount" type="number" min="0" max="10000000" inputmode="numeric"><span aria-hidden="true">원</span></span></label>
+    <button type="button" data-remove-stage aria-label="이 지급 회차 삭제">−</button>`;
+  applyControls(row.querySelectorAll('[name]'), saved);
+  container.append(row);
+}
+
+function card(preset, values = {}) {
+  if (!Object.hasOwn(presets, preset) || list.children.length >= MAX_BENEFITS) return;
+  const [name, kind, when] = presets[preset];
+  const el = document.createElement('article');
+  el.className = 'benefit-card';
+  el.dataset.preset = preset;
+  const stage = Array.isArray(values.stages) || (when === 'stage' && !Object.hasOwn(values, 'when'));
+  const badge = { monthly: 'N', once: 'N', milli: '책', market: 'M', mart: '券' }[preset];
+  el.innerHTML = `<div class="card-head"><h3>${badge ? `<span class="benefit-mark" aria-hidden="true">${badge}</span>` : ''}${name}</h3><button type="button" data-remove>삭제</button></div>`;
+  if (kind === 'subscription') {
+    el.insertAdjacentHTML('beforeend', `<p class="hint">월 ${won(C.MILLIE_MONTHLY)} 상당이에요.</p>
+      <label class="check"><input name="include" type="checkbox" checked>실질 비용에 구독 가치 포함</label>
+      <details><summary>구독 종료일</summary>
+        <label>마지막 이용일<input name="milliLast" type="date"></label>
+      </details>`);
+    applyControls(el.querySelectorAll('[name]'), values);
+  } else if (stage) {
+    el.insertAdjacentHTML('beforeend', `
+      <div data-stages></div>
+      <div class="quick"><button type="button" data-add-stage>+ 지급 회차</button>
+        <button type="button" data-stage-example>4·7개월 예시</button></div>
+      <p class="stage-note hint"></p>
+      <details><summary>지급일·유지 조건</summary>
+        <div class="fields">
+          <label>개월을 세는 기준<select name="stageBasis">
+            <option value="nth">개통월이 1개월차</option>
+            <option value="plus">개통 M+개월</option>
+          </select></label>
+          <label>해당 월 지급 시점<select name="stageTiming">
+            <option value="">날짜 미정</option><option value="mid">중순 예상</option><option value="end">말일</option>
+          </select></label>
+        </div>
+        <label>회차별 실제 지급일<input name="overrides" type="text" maxlength="700" placeholder="1=2027-05-15, 2=2027-08-15"></label>
+        <label class="check"><input name="active" type="checkbox" checked>지급일까지 해당 요금제를 유지해야 해요</label>
+        <label class="check"><input name="include" type="checkbox" checked>실질 비용에 혜택 가치 포함</label>
+      </details>`);
+    const container = el.querySelector('[data-stages]');
+    const rows = values.stages?.length ? values.stages.slice(0, 12) :
+      preset === 'mart' ? [{ month: '4', amount: '10000' }, { month: '7', amount: '10000' }] : [{}];
+    const defaults = preset === 'mart' ? { stageBasis: 'plus', stageTiming: 'mid' } : {};
+    for (const row of rows) if (row && typeof row === 'object') addStage(container, row);
+    if (!container.children.length) addStage(container);
+    applyControls(el.querySelectorAll('details [name]'), { ...defaults, ...values });
+  } else if (kind === 'waiver') {
+    el.insertAdjacentHTML('beforeend', '<p class="hint">이동 시 이 비용을 0원으로 계산해요.</p>');
+  } else {
+    el.insertAdjacentHTML('beforeend', `
+    <div class="fields">
+      <label data-balance="hide"><span data-amount-label>지급 금액</span><span class="unit-input"><input type="number" name="amount" min="0" max="10000000" inputmode="numeric"><span aria-hidden="true">원</span></span></label>
+      <label data-payment="date">첫 지급일<input type="date" name="first"></label>
+      <label data-payment="month">첫 지급월<input type="month" name="firstMonth"></label>
+      <label data-payment="offset"><span data-offset-label></span><input type="number" name="offset" min="0" max="3650"></label>
+      <div data-payment="repeat">
+        <label><span data-count-label>혜택 개월 수</span><span class="unit-input"><input type="number" name="count" min="1" max="120" inputmode="numeric" value="1"><span data-count-unit aria-hidden="true">개월</span></span></label>
+        <div class="quick duration-quick" data-payment="monthly"><button type="button" data-duration="3" aria-pressed="false">3개월</button><button type="button" data-duration="6" aria-pressed="false">6개월</button><button type="button" data-duration="7" aria-pressed="false">7개월</button></div>
+      </div>
+      <label data-balance="show">미사용 잔액 중 쓸 수 있는 금액<input type="number" name="balance" min="0" max="10000000" placeholder="원"></label>
+      <label data-balance="show">잔액 사용 기한<input type="date" name="expires"></label>
+    </div>
+    <p class="hint" data-payment="followingEnd">개통 다음 달 말일부터 매달 받아요. 가입 안내가 다르면 지급 방식을 바꿔 주세요.</p>
+    <p class="hint benefit-draft" hidden>금액과 지급 조건을 채우면 결과에 반영돼요.</p>
+    <label class="check"><input name="include" type="checkbox" checked>실질 비용에 혜택 가치 포함</label>
+    <label data-balance="show" class="check"><input name="safe" type="checkbox">이동 전에 교환하거나 이동 후에도 쓸 수 있어요</label>
+    <details>
+      <summary>지급 방식·유지 조건</summary>
+      <label class="check"><input name="isBalance" type="checkbox">이미 받은 미사용 잔액만 입력</label>
+      <div class="fields" data-balance="hide">
+        <label>지급 방식<select name="when"></select></label>
+        <label>혜택 분류<select name="kind"><option value="money">현금성 혜택</option><option value="other">구독·상품권·기타 가치</option></select></label>
+        <label>회당 실제로 쓸 수 있는 금액<input type="number" name="value" min="0" max="10000000" placeholder="원 · 비우면 지급 금액"></label>
+        <label data-payment="repeat">지급 간격 <span data-unit></span><input type="number" name="every" min="1" max="365" value="1"></label>
+        <label>자격 판정일<input name="qualify" type="date"></label>
+        <label>지급 전 최소 유지 마지막 날<input name="activeUntil" type="date"></label>
+        <label>환수 조건의 마지막 유지일<input name="refundUntil" type="date"></label>
+        <label>수령 상태<select name="status"><option value="schedule">지급 일정으로 추정</option><option value="received">전 회차 수령 확인</option><option value="used">전 회차 사용 완료</option></select></label>
+      </div>
+      <label data-payment="repeat">회차별 지급일 수정<input name="overrides" type="text" maxlength="700" placeholder="1=2027-01-30, 2=2027-02-28"></label>
+      <label data-balance="hide" class="check"><input name="refundUnknown" type="checkbox">해지 시 환수 여부를 아직 확인 중이에요</label>
+      <label data-balance="hide" class="check"><input name="active" type="checkbox" checked>지급일까지 회선을 유지해야 해요</label>
+    </details>`);
+    const whenSelect = el.querySelector('[name=when]');
+    for (const [value, label] of Object.entries(frequencies)) whenSelect.add(new Option(label, value));
+    applyControls(el.querySelectorAll('[name]'), { kind, when, ...(preset === 'monthly' ? { count: '' } : {}), ...values });
+  }
+  list.append(el);
+}
+
+function snapshot() {
+  const entries = inputs => Object.fromEntries(Array.from(inputs, node => [node.name, readControl(node)]));
+  return {
+    v: 1, form: entries(controls),
+    benefits: Array.from(list.children, el => {
+      const container = el.querySelector('[data-stages]');
+      const benefit = { preset: el.dataset.preset, ...entries(el.querySelectorAll(container ? 'details [name]' : '[name]')) };
+      if (container) benefit.stages = Array.from(container.children, row => entries(row.querySelectorAll('[name]')));
+      return benefit;
+    })
+  };
+}
+
+function restore(saved) {
+  if (saved?.v !== 1 || !saved.form || !Array.isArray(saved.benefits)) return false;
+  applyControls(controls, saved.form);
+  for (const b of saved.benefits.slice(0, MAX_BENEFITS)) {
+    if (!b || (['milli', 'sim', 'delivery'].includes(b.preset) && list.querySelector('[data-preset="' + b.preset + '"]'))) continue;
+    card(b.preset, b);
+  }
+  return true;
+}
+
+function visibility(s) {
+  const f = s.form;
+  const months = mode => ['unknown', 'inclusive', 'anniversary', 'exclude', 'next'].includes(mode);
+  for (const el of document.querySelectorAll('[data-group], [data-next]')) {
+    const key = el.dataset.group ?? el.dataset.next;
+    const mode = el.dataset.next ? f.nextMode : f.mode;
+    const show = { months: months(mode), fixed: mode === 'fixed', days: mode === 'days',
+      normal: mode !== 'none', edge: ['unknown', 'anniversary'].includes(mode) };
+    el.hidden = !show[key];
+  }
+  $('#price-label').textContent = f.mode === 'none' ? '현재 월 요금' : '할인 기간 월 요금';
+  for (const button of form.querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed', button.dataset.mode === f.mode);
+  }
+  $('#benefit-caution').hidden = !s.benefits.some(b => b.stages || b.active);
+  for (const button of form.querySelectorAll('[data-months]')) {
+    button.setAttribute('aria-pressed', button.dataset.months === f.months);
+  }
+  for (const button of form.querySelectorAll('[data-add][aria-pressed]')) {
+    const added = s.benefits.some(b => b.preset === button.dataset.add);
+    button.setAttribute('aria-pressed', added);
+    const name = { milli: '밀리의 서재', sim: '유심비 무료', delivery: '배송비 무료' }[button.dataset.add];
+    button.textContent = (added ? '✓ ' : '+ ') + name;
+  }
+  Array.from(list.children).forEach((el, i) => {
+    const b = s.benefits[i];
+    if (b.stages) {
+      const note = el.querySelector('.stage-note');
+      note.textContent = b.stageBasis === 'plus' ? '개통월에서 입력한 개월만큼 지난 달에 받아요.' : '개통한 달을 1개월차로 세요.';
+      el.querySelector('[data-stage-example]').disabled = b.stages.some(row => row.month || row.amount);
+      for (const button of el.querySelectorAll('[data-remove-stage]')) button.disabled = b.stages.length < 2;
+    }
+    const monthly = ['followingEnd', 'monthEnd', 'monthly'].includes(b.when) && Number(b.every) === 1;
+    for (const row of el.querySelectorAll('[data-payment], [data-balance]')) {
+      const show = {
+        date: ['once', 'monthly'].includes(b.when),
+        month: b.when === 'monthEnd',
+        offset: ['mid', 'anniversary', 'days'].includes(b.when),
+        repeat: b.when !== 'once', monthly, followingEnd: b.when === 'followingEnd'
+      };
+      row.hidden = row.dataset.payment ? b.isBalance || !show[row.dataset.payment] :
+        (row.dataset.balance === 'show' ? !b.isBalance : b.isBalance);
+    }
+    const draft = el.querySelector('.benefit-draft');
+    if (draft) draft.hidden = b.isBalance || !(b.amount === '' || (b.when === 'followingEnd' && b.count === ''));
+    const amount = el.querySelector('[data-amount-label]');
+    if (amount) amount.textContent = monthly ? '매달 받는 금액' : b.when === 'once' ? '지급 금액' : '한 번에 받는 금액';
+    const count = el.querySelector('[data-count-label]');
+    if (count) count.textContent = monthly ? '혜택 개월 수' : '지급 횟수';
+    const countUnit = el.querySelector('[data-count-unit]');
+    if (countUnit) countUnit.textContent = monthly ? '개월' : '회';
+    for (const button of el.querySelectorAll('[data-duration]')) {
+      button.setAttribute('aria-pressed', button.dataset.duration === b.count);
+    }
+    const label = el.querySelector('[data-offset-label]');
+    if (label) label.textContent = { mid: '개통월 기준 M+개월', days: '개통일 포함 첫 지급 일수',
+      anniversary: '첫 지급까지 만 개월' }[b.when] || '';
+    const unit = el.querySelector('[data-unit]');
+    if (unit) unit.textContent = b.when === 'days' ? '(일)' : '(개월)';
+  });
+}
+
+function validate(s, t = C.today()) {
+  const f = s.form;
+  function day(value, label, required = false) {
+    if (!value && !required) return null;
+    const result = C.parse(value);
+    if (result == null || value < '2000-01-01' || value > '2099-12-31') {
+      throw new Error(label + '을 확인해 주세요.');
+    }
+    return result;
+  }
+  function number(value, label, min = 0, max = 10000000, fallback) {
+    if (value === '' && fallback !== undefined) return fallback;
+    const n = Number(value);
+    if (value === '' || !Number.isInteger(n) || n < min || n > max) {
+      throw new Error(label + '을 확인해 주세요.');
+    }
+    return n;
+  }
+  function rule(prefix = '') {
+    const get = key => f[prefix ? prefix + key[0].toUpperCase() + key.slice(1) : key];
+    const name = prefix ? '다음 요금제 ' : '';
+    const mode = get('mode');
+    const result = { mode, edge: get('edge') };
+    if (mode === 'fixed') result.last = day(get('last'), name + '마지막 할인일', true);
+    else if (mode === 'days') result.days = number(get('days'), name + '할인 일수', 1, 3650);
+    else if (mode !== 'none') result.months = number(get('months'), name + '할인 개월 수', 1, 120);
+    return result;
+  }
+  const start = day(f.start, '개통일', true);
+  if (start > t) throw new Error('오늘까지의 개통일을 입력해 주세요.');
+  const oldRule = rule();
+  if (oldRule.last != null && oldRule.last < start) throw new Error('마지막 할인일은 개통일 이후로 입력해 주세요.');
+  const low = number(f.low, '현재 월 요금');
+  const old = { low, normal: oldRule.mode === 'none' ? low : number(f.normal, '정상 월 요금'),
+    transition: f.transition };
+  const end = day(f.end, '비교 종료일') ?? C.addMonths(t, 12);
+  if (end < t || end > C.addMonths(t, 36)) throw new Error('비교 종료일은 오늘부터 36개월 이내로 입력해 주세요.');
+  const earliest = Math.max(t, day(f.earliest, '가장 빠른 개통 가능일') ?? t);
+  let latest = day(f.latest, '다음 요금제 개통 마감일') ?? end;
+  let next = null;
+  if (f.nextLow !== '') {
+    const nextRule = rule('next');
+    if (nextRule.last != null) latest = Math.min(latest, nextRule.last);
+    const nextLow = number(f.nextLow, '다음 요금제 월 요금');
+    next = { low: nextLow, normal: nextRule.mode === 'none' ? nextLow :
+      number(f.nextNormal, '다음 요금제 정상 월 요금'), rule: nextRule };
+  }
+  const blocked = new Set(f.blocked.split(/[,\s]+/).filter(Boolean).map(value => day(value, '개통 불가 날짜', true)));
+  function stagedDates(text, count) {
+    const dates = {};
+    for (const edit of (text ?? '').split(/[,\s]+/).filter(Boolean)) {
+      const match = /^(\d+)=(\d{4}-\d{2}-\d{2})$/.exec(edit);
+      if (!match || +match[1] < 1 || +match[1] > count) {
+        throw new Error('회차별 지급일을 1=2027-05-15 형식으로 입력해 주세요.');
+      }
+      dates[+match[1] - 1] = day(match[2], '수정한 지급일', true);
+    }
+    return dates;
+  }
+  const payments = [];
+  const balances = [];
+  const waivers = new Set();
+  let milli = null;
+  let pendingBenefit = false;
+  for (const b of s.benefits) {
+    const name = presets[b.preset][0];
+    if (Array.isArray(b.stages)) {
+      const overrides = stagedDates(b.overrides, b.stages.length);
+      for (const [index, stage] of b.stages.entries()) {
+        if (stage.month === '' || stage.amount === '') {
+          pendingBenefit = true;
+          continue;
+        }
+        const month = number(stage.month, '지급 개월', 1, 120);
+        const amount = number(stage.amount, '회차별 지급 금액');
+        const offset = month - (b.stageBasis === 'plus' ? 0 : 1);
+        const events = C.payments({ name, kind: presets[b.preset][1], amount, value: amount,
+          count: 1, when: 'stage', offset, timing: b.stageTiming, every: 1,
+          overrides: { 0: overrides[index] }, include: b.include, active: b.active,
+          status: 'schedule', refundUntil: null }, start);
+        for (const pay of events) {
+          if (pay.to < start || (overrides[index] != null && pay.from < start)) {
+            throw new Error(name + ' 지급일은 개통일 이후로 입력해 주세요.');
+          }
+          payments.push({ ...pay, from: Math.max(start, pay.from) });
+        }
+      }
+      continue;
+    }
+    if (b.preset === 'milli') {
+      const last = day(b.milliLast, '밀리의 서재 마지막 이용일');
+      if (last != null && last < start) throw new Error('밀리의 서재 마지막 이용일은 개통일 이후로 입력해 주세요.');
+      milli = { include: b.include, last };
+      continue;
+    }
+    if (presets[b.preset][1] === 'waiver') {
+      waivers.add(b.preset);
+      continue;
+    }
+    if (b.isBalance) {
+      balances.push({ value: number(b.balance, name + ' 잔액'), include: b.include,
+        safe: b.safe, expires: day(b.expires, '잔액 사용 기한') });
+      continue;
+    }
+    const monthly = ['followingEnd', 'monthEnd', 'monthly'].includes(b.when) && Number(b.every) === 1;
+    if (b.amount === '' || (b.when === 'followingEnd' && b.count === '')) {
+      pendingBenefit = true;
+      continue;
+    }
+    const amount = number(b.amount, name + ' 지급 금액');
+    const count = b.when === 'once' ? 1 : number(b.count, monthly ? '혜택 개월 수' : '혜택 지급 횟수', 1, 120);
+    const first = b.when === 'monthEnd' ? day(b.firstMonth + '-01', '혜택 첫 지급월', true) :
+      ['once', 'monthly'].includes(b.when) ? day(b.first, '혜택 첫 지급일', true) : null;
+    const offset = ['mid', 'days', 'anniversary'].includes(b.when) ?
+      number(b.offset, '첫 지급 기준 기간', b.when === 'days' ? 1 : 0, b.when === 'days' ? 3650 : 120) : 0;
+    const every = b.when === 'once' ? 1 : number(b.every, '혜택 지급 간격', 1, b.when === 'days' ? 365 : 120);
+    const overrides = b.when === 'once' ? {} : stagedDates(b.overrides, count);
+    const value = number(b.value, '실제로 쓸 수 있는 금액', 0, amount, amount);
+    const qualify = day(b.qualify, '자격 판정일');
+    const activeUntil = day(b.activeUntil, '최소 유지일');
+    const refundUntil = day(b.refundUntil, '환수 조건 마지막 날');
+    const events = C.payments({ name, kind: b.kind, amount, value, count, first, every, offset, when: b.when,
+      include: b.include, qualify: Math.max(qualify ?? -Infinity, activeUntil ?? -Infinity),
+      active: b.active, status: b.status, refundUntil, refundUnknown: b.refundUnknown, overrides }, start);
+    if (b.refundUnknown && refundUntil == null) throw new Error('환수 여부를 비교하려면 마지막 유지일을 입력해 주세요.');
+    if (events.some(pay => pay.from < start)) throw new Error(name + ' 지급일은 개통일 이후로 입력해 주세요.');
+    payments.push(...events);
+  }
+  const holdFee = number(f.holdFee, '반환금', 0, 10000000, 0);
+  const holdUntil = day(f.holdUntil, '의무 유지 마지막 날', holdFee > 0);
+  return { start, today: t, old, unknown: oldRule.mode === 'unknown', periods: C.discounts(start, oldRule), end, next, earliest, latest,
+    blocked, weekdays: f.weekdays, oldOwnsDay: f.dayOwner === 'old', cancelMode: f.cancelMode,
+    holdUntil, holdFee,
+    penalty: number(f.penalty, '위약금', 0, 10000000, 0), extra: number(f.extra, '이동 추가 비용', 0, 10000000, 0),
+    switchFee: ['sim', 'delivery'].reduce((total, name) => total +
+      (waivers.has(name) ? 0 : number(f[name], '가입 비용', 0, 10000000, 0)), 0),
+    payments, balances, milli, pendingBenefit };
+}
+
+const deliveryHint = '추천 날짜는 번호이동 개통 완료일이에요. 유심을 택배로 받는다면 목표일 2~3일 전에 유심을 신청해 주세요. 주말이나 공휴일이 끼면 배송과 개통 일정을 조금 더 여유 있게 잡아 주세요.';
+
+const moveLabel = (move, today) => move == null ? '현재 요금제 유지' :
+  move === today ? '오늘 개통' : date(move) + ' 개통';
+
+function recommendation(input, period, rows, latestPay) {
+  const keep = rows.at(-1);
+  const moves = rows.slice(0, -1);
+  if (!moves.length) return { title: '현재 요금제 유지 추천', note: '비교 기간에 가능한 개통일이 없어요.' };
+  if (input.next) {
+    const best = rows.reduce((lowest, row) => row.total < lowest.total ? row : lowest, keep);
+    const saving = keep.total - best.total;
+    const later = best.move == null ? null : moves.find(row => row.move > best.move && row.total > best.total);
+    return {
+      title: best.move == null ? '현재 요금제 유지 추천' :
+        best.move === input.today ? '오늘 갈아타기 추천' : date(best.move) + '에 갈아타기 추천',
+      best,
+      note: saving > 0 ? '그대로 쓸 때보다 약 <strong>' + won(saving) + '</strong> 아껴요.' :
+        '입력한 조건에서는 지금 요금제를 유지하는 비용이 가장 낮아요.',
+      delayNote: later ? date(later.move) + '까지 미루면 추천일보다 약 <strong>' +
+        won(later.total - best.total) + '</strong> 더 들어요.' : ''
+    };
+  }
+
+  const dates = [input.today];
+  if (Number.isFinite(period.end)) dates.push(period.end);
+  if (latestPay?.to >= input.today) dates.push(latestPay.to + 1);
+  if (input.holdUntil != null) dates.push(input.holdUntil + 1);
+  const checkDay = Math.max(...dates);
+  const candidate = moves.find(row => row.move >= checkDay);
+  return {
+    title: candidate ? date(candidate.move) + '부터 이동 추천' : '비교 기간을 확인해 주세요',
+    note: candidate ? '할인·혜택 일정 기준이에요. 다음 요금을 입력하면 절약액과 미룰 때 추가 비용을 볼 수 있어요.' :
+      '입력한 조건에서는 할인·혜택 일정 이후에 비교할 개통일이 없어요.'
+  };
+}
+
+function costDetails(rows, input, period, latestPay, best) {
+  const keep = rows.at(-1);
+  const firstAt = day => rows.find(row => row.move != null && row.move >= day);
+  const candidates = [
+    ['가장 저렴한 예상 안', best],
+    ['지금 이동', rows.find(row => row.move === input.today)],
+    ['할인 종료 후 이동', Number.isFinite(period.end) ? firstAt(period.end) : null],
+    ['마지막 혜택 지급 후 이동', latestPay ? firstAt(latestPay.to + 1) : null],
+    ['계속 유지', keep]
+  ];
+  const seen = new Set();
+  return `<table><thead><tr><th>선택</th><th>예상 실질 비용</th></tr></thead><tbody>${
+    candidates.filter(([, row]) => row && !seen.has(row.move) && seen.add(row.move)).map(([name, row]) =>
+      `<tr><td><strong>${name}</strong><br>${moveLabel(row.move, input.today)}<br>
+        <small>예상 청구·지출 ${won(row.cash)} · 현금성 혜택 ${won(row.money)} · 기타 가치 ${won(row.other)}
+        ${row.returns ? ' · 포함된 환수 ' + won(row.returns) : ''}${row.missed ? ' · 놓치는 가치 ' + won(row.missed) : ''}</small>
+      </td><td>${won(row.total)}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+function priceDetails(rows, today) {
+  const bands = C.breakEven(rows).map(b => ({ ...b, lo: Math.ceil(b.from), hi: Math.floor(b.until) }))
+    .filter(b => b.lo <= b.hi);
+  return `<p class="hint">다음 월 요금이 일정하다고 가정했어요. 경계에서 두 선택이 표시되면 예상 비용이 같아요.</p>
+    <table><thead><tr><th>다음 월 요금</th><th>유리한 선택</th></tr></thead><tbody>${bands.map(b => {
+      const range = b.lo === b.hi ? won(b.lo) : b.hi === Infinity ? won(b.lo) + ' 이상' :
+        won(b.lo) + ' ~ ' + won(b.hi);
+      return `<tr><td>${range}</td><td>${moveLabel(b.row.move, today)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function result(input) {
+  const { periods, old, today, payments, end, unknown } = input;
+  const scheduled = payments.filter(pay => pay.status === 'schedule');
+  const elapsed = payments.filter(pay => pay.to < today);
+  const upcoming = scheduled.filter(pay => pay.to >= today).sort((a, b) => a.from - b.from);
+  const latestPay = upcoming.reduce((last, pay) => !last || last.to < pay.to ? pay : last, null);
+  const totals = events => events.reduce((sum, pay) => sum + pay.amount, 0);
+  const payDate = pay => pay.from === pay.to ? date(pay.from) :
+    C.iso(pay.from).slice(0, 7).replace('-', '.') + (pay.when === 'mid' || pay.timing === 'mid' ? ' 중순 예상' : ' 중 예상');
+  let uncertain = false;
+  let negative = false;
+  let calendarChoice = null;
+
+
+  const ordered = unknown ? [...periods].sort((a, b) => Number(a.label === '개통월 포함') - Number(b.label === '개통월 포함')) : periods;
+  const comparisons = ordered.map((period, index) => {
+    const caution = C.evaluate(input, period, 'cautious');
+    const favorable = C.evaluate(input, period, 'optimistic');
+    const varies = caution.some((row, i) => row.total !== favorable[i].total);
+    uncertain ||= varies;
+    const main = recommendation(input, period, caution, latestPay);
+    const alternative = varies ? recommendation(input, period, favorable, latestPay) : null;
+    negative ||= main.best?.total < 0 || alternative?.best?.total < 0;
+    if (periods.length === 1 && (!alternative || main.best?.move === alternative.best?.move)) {
+      calendarChoice = main.best?.move ?? null;
+    }
+    const label = period.label === '개통월 포함' ? '월할계산' :
+      period.label.startsWith('개통일 기준') ? '일할계산' : '';
+    const title = label || '예상 결과';
+    const edge = period.label.includes(' · ') ? period.label.split(' · ')[1] : '';
+    const billing = period.end === Infinity ? '할인 종료일 없음' : '할인 종료 ' + date(period.end - 1);
+    const headline = `<div class="recommendation${!unknown && index === 0 ? ' primary' : ''}">
+      <h3>${title}</h3>
+      <p class="move-date">${main.title}</p>
+      <p class="recommendation-condition">${period.end === Infinity ? billing : (edge ? edge + ' · ' : '') + billing}</p>
+      <p class="hint">${main.note}</p>
+      ${main.delayNote ? `<p class="hint">${main.delayNote}</p>` : ''}
+      ${alternative && alternative.title !== main.title ?
+        `<p class="hint">혜택을 받는 등 유리한 조건이 충족되면 <strong>${alternative.title}</strong>도 가능해요.</p>` : ''}
+    </div>`;
+
+    const details = `<div class="result-block"><h3>${period.label}</h3>
+      ${period.end === Infinity ? '<p>할인 종료일이 없어요.</p>' : `<p>정상 요금 시작일 <strong>${date(period.end)}</strong></p>
+        <p>${period.end - 1 > today ? '할인 마지막 날까지 ' + (period.end - 1 - today) + '일 남았어요.' :
+          period.end - 1 === today ? '오늘이 할인 마지막 날이에요.' : '할인 기간이 지났어요.'}</p>
+        ${period.from > input.start ? `<p>할인 시작일은 ${date(period.from)}이에요. 그전에는 정상 요금이 적용돼요.</p>` : ''}`}
+      ${varies ? '<p class="hint">미확정 조건을 보수적으로 계산한 결과예요.</p>' : ''}
+      ${input.next ? costDetails(caution, input, period, latestPay, main.best) : priceDetails(caution, today)}
+      ${varies ? `<details><summary>유리한 조건이 충족됐을 때</summary>
+        ${input.next ? costDetails(favorable, input, period, latestPay, alternative.best) : priceDetails(favorable, today)}</details>` : ''}
+    </div>`;
+    return { headline, details };
+  });
+
+  const warnings = [];
+  if (input.pendingBenefit) warnings.push('아직 입력 중인 혜택은 계산에 빠져 있어요. 금액과 지급 조건을 채워 주세요.');
+  if (unknown) warnings.push('일할·월할 중 내 요금제에 적용되는 방식을 가입 안내에서 확인해 주세요.');
+  else if (periods.length > 1) warnings.push('개통일과 같은 날짜가 없는 달에는 말일 적용 기준을 확인해 주세요.');
+  if (latestPay) warnings.push('유지 기간을 채워도 지급 전에 요금제를 바꾸거나 해지하면 못 받을 수 있어요. 지급일까지의 유지 조건을 확인해 주세요.');
+  if (uncertain) warnings.push('지급일 당일 이동이나 할인·환수 조건에 따라 결과가 달라질 수 있어요.');
+  const after = upcoming.filter(pay => pay.from > end);
+  const difference = old.normal - old.low;
+
+  calendar = periods.filter(p => p.end !== Infinity && p.end - 1 >= today)
+    .map(p => [p.end - 1, '할인 마지막 날' + (periods.length > 1 ? ' 예상 · ' + p.label : '')]);
+  if (latestPay && latestPay.from === latestPay.to) calendar.push([latestPay.to, '마지막 혜택 지급 예정일']);
+  if (calendarChoice != null) calendar.push([calendarChoice, '예상 번호이동 개통일']);
+
+  return comparisons.map(c => c.headline).join('') +
+    (warnings.length ? `<div class="verify"><strong>이동 전에 확인해 주세요</strong><ul>${warnings.map(w => `<li>${w}</li>`).join('')}</ul></div>` : '') +
+    `<p class="hint delivery-hint">${deliveryHint}</p>
+    ${payments.length ? `<details><summary>혜택 지급 일정${latestPay ? ' · 마지막 ' + payDate(latestPay) : ''}</summary>
+      <p>지급 예정일 경과 <strong>${won(totals(elapsed))}</strong> · ${elapsed.length}회</p>
+      <p>앞으로 지급 예정 <strong>${won(totals(upcoming))}</strong> · ${upcoming.length}회</p>
+      ${payments.some(pay => pay.when === 'stage') ? `<ul class="stage-schedule">${payments.filter(pay => pay.when === 'stage')
+        .sort((a, b) => a.from - b.from).map(pay => `<li>${pay.name} · ${payDate(pay)} · <strong>${won(pay.amount)}</strong></li>`).join('')}</ul>` :
+        upcoming.length ? `<p>가장 가까운 예정일 ${payDate(upcoming[0])}</p>` : ''}
+      ${after.length ? `<p>비교 종료 후 예정된 ${won(totals(after))}은 비교 합계에서 제외했어요.</p>` : ''}
+      <p class="hint">지급 예정일이 지난 금액은 일정상 추정치예요. 실제 수령·등록 여부를 확인해 주세요.</p></details>` : ''}
+    <details><summary>${input.next ? '할인·비용 계산 자세히' : '할인·손익분기 요금 자세히'}</summary>
+      <p class="hint">${date(today)}부터 ${date(end)}까지 같은 기간으로 비교해요.</p>
+      ${periods[0].end !== Infinity ? `<p>할인이 끝나면 월 요금이 <strong>${difference === 0 ? '같아요' :
+        won(Math.abs(difference)) + (difference > 0 ? ' 올라요' : ' 내려가요')}.</strong></p>` : ''}
+      ${comparisons.map(c => c.details).join('')}
+      ${negative ? '<p class="hint">예상 실질 비용이 0원보다 작으면 입력한 혜택 가치가 예상 지출보다 크다는 뜻이에요.</p>' : ''}
+    </details>`;
+}
+
+function refresh(save = true) {
+  const s = snapshot();
+  visibility(s);
+  if (save && !loadedFromLink) {
+    try { localStorage.setItem(stateKey, JSON.stringify(s)); } catch { /* Storage can be unavailable. */ }
+  }
+  calendar = [];
+  let ready = false;
+  try {
+    if (!s.form.start) output.innerHTML = '<p>개통일과 요금 정보를 입력하면 여기에서 바로 계산해 드려요.</p>';
+    else {
+      output.innerHTML = result(validate(s));
+      ready = true;
+    }
+  } catch (error) {
+    output.textContent = error.message;
+  }
+  $('#copy').disabled = !ready;
+  $('#share').disabled = !ready || !$('#allow-share').checked;
+  $('#calendar').disabled = !calendar.length;
+}
+
+function say(message) {
+  $('#notice').textContent = message;
+}
+
+async function copy(value, message) {
+  const field = $('#manual-copy');
+  field.hidden = true;
+  try {
+    await navigator.clipboard.writeText(value);
+    say(message);
+  } catch {
+    field.value = value;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    say('선택된 내용을 직접 복사해 주세요.');
+  }
+}
+
+for (const link of document.querySelectorAll('.mobile-shortcuts[href], .mobile-shortcuts a')) {
+  const target = document.getElementById(link.hash.slice(1));
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  });
+}
+
+form.addEventListener('input', () => refresh());
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.type !== 'button') return;
+  const { months, duration, add, mode } = button.dataset;
+  if (mode) form.elements.namedItem('mode').value = mode;
+  if (months) form.elements.namedItem('months').value = months;
+  if (duration) button.closest('.benefit-card').querySelector('[name=count]').value = duration;
+  if (button.hasAttribute('data-remove')) {
+    const el = button.closest('.benefit-card');
+    const preset = el.dataset.preset;
+    el.remove();
+    form.querySelector('[data-add="' + preset + '"]')?.focus();
+  }
+  if (add) addBenefit(add);
+  if (button.hasAttribute('data-add-stage')) {
+    const container = button.closest('.benefit-card').querySelector('[data-stages]');
+    if (container.children.length < 12) {
+      addStage(container);
+      container.lastElementChild.querySelector('input').focus();
+    }
+  }
+  if (button.hasAttribute('data-remove-stage')) {
+    const container = button.closest('[data-stages]');
+    const row = button.closest('.stage-row');
+    const removed = Array.from(container.children).indexOf(row) + 1;
+    const dates = button.closest('.benefit-card').querySelector('[name=overrides]');
+    dates.value = dates.value.split(/[,\s]+/).filter(Boolean).flatMap(edit => {
+      const match = /^(\d+)=(.+)$/.exec(edit);
+      if (!match || +match[1] < removed) return [edit];
+      return +match[1] === removed ? [] : [String(+match[1] - 1) + '=' + match[2]];
+    }).join(', ');
+    row.remove();
+    container.lastElementChild.querySelector('input').focus();
+  }
+  if (button.hasAttribute('data-stage-example')) {
+    const container = button.closest('.benefit-card').querySelector('[data-stages]');
+    container.replaceChildren();
+    addStage(container, { month: '4', amount: '10000' });
+    addStage(container, { month: '7', amount: '10000' });
+    container.querySelector('input').focus();
+  }
+  refresh();
+});
+
+function addBenefit(preset) {
+  const toggle = ['milli', 'sim', 'delivery'].includes(preset);
+  const existing = toggle && list.querySelector('[data-preset="' + preset + '"]');
+  if (existing) {
+    existing.remove();
+    return;
+  }
+  if (list.children.length >= MAX_BENEFITS) {
+    say('혜택은 12개까지 추가할 수 있어요.');
+    return;
+  }
+  card(preset);
+  if (!toggle) list.lastElementChild.querySelector('input[type="number"]')?.focus();
+}
+$('#allow-share').addEventListener('change', () => refresh(false));
+$('#share').addEventListener('click', () => {
+  if (location.protocol === 'file:') {
+    say('공유 링크는 웹에 게시된 계산기에서 복사할 수 있어요.');
+    return;
+  }
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = 'calc=' + encodeURIComponent(JSON.stringify(snapshot()));
+  void copy(url.href, '공유 링크를 복사했어요.');
+});
+$('#copy').addEventListener('click', () => {
+  const hide = [...output.querySelectorAll('details:not([open])')];
+  hide.forEach(el => { el.open = true; });
+  const value = output.innerText;
+  hide.forEach(el => { el.open = false; });
+  void copy(value, '계산 결과를 복사했어요.');
+});
+$('#calendar').addEventListener('click', () => {
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Realistic Living//MVNO Calculator//KO', 'CALSCALE:GREGORIAN'];
+  calendar.forEach(([day, title], index) => {
+    lines.push('BEGIN:VEVENT', `UID:${stamp}-${index}@mvno-calculator.local`, 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + C.iso(day).replaceAll('-', ''),
+      'DTEND;VALUE=DATE:' + C.iso(day + 1).replaceAll('-', ''), 'SUMMARY:' + title, 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const encoder = new TextEncoder();
+  const folded = lines.map(line => {
+    const chunks = [''];
+    for (const char of line) {
+      if (encoder.encode(chunks.at(-1) + char).length > 75) chunks.push(' ');
+      chunks[chunks.length - 1] += char;
+    }
+    return chunks.join('\r\n');
+  });
+  const url = URL.createObjectURL(new Blob([folded.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'mvno-dates.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('#reset').addEventListener('click', () => {
+  if (!confirm('입력값과 저장된 내용을 초기화할까요?')) return;
+  form.reset();
+  form.elements.nextMode.value = 'none';
+  list.replaceChildren();
+  $('#allow-share').checked = false;
+  $('#manual-copy').hidden = true;
+  try {
+    if (loadedFromLink) history.replaceState(null, '', location.pathname + location.search);
+    else localStorage.removeItem(stateKey);
+  } catch { /* Storage can be unavailable. */ }
+  if (loadedFromLink) {
+    loadedFromLink = false;
+    try { restore(JSON.parse(localStorage.getItem(stateKey))); } catch { /* Ignore damaged data. */ }
+    say('공유 링크를 닫았어요.');
+  } else say('입력값을 초기화했어요.');
+  refresh(false);
+});
+
+if (location.hash.startsWith('#calc=')) {
+  try {
+    loadedFromLink = location.hash.length <= 125000 &&
+      restore(JSON.parse(decodeURIComponent(location.hash.slice(6))));
+  } catch { /* Fall back to local data. */ }
+  if (!loadedFromLink) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* Local preview. */ }
+    say('공유 링크의 입력값을 불러올 수 없어요.');
+  }
+}
+if (!loadedFromLink) {
+  try { restore(JSON.parse(localStorage.getItem(stateKey))); } catch { /* Ignore damaged data. */ }
+}
+refresh(false);
+
+</script>
+</body>
+</html>
