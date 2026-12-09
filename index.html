@@ -163,9 +163,9 @@ button[data-add][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--benefi
       <h2>현재 요금제</h2>
       <div class="fields">
         <label>개통일<input name="start" type="date"></label>
-        <label data-group="months">할인 개월 수<span class="unit-input"><input name="months" type="number" min="1" max="120" inputmode="numeric"><span aria-hidden="true">개월</span></span></label>
+        <label data-group="months">할인 개월 수<span class="unit-input"><input name="months" type="number" min="0" max="120" inputmode="numeric"><span aria-hidden="true">개월</span></span></label>
       </div>
-      <div class="quick duration-quick" data-group="months"><button type="button" data-months="6" aria-pressed="false">6개월</button><button type="button" data-months="7" aria-pressed="false">7개월</button></div>
+      <div class="quick duration-quick" data-group="months"><button type="button" data-months="0" aria-pressed="false">할인 없음</button><button type="button" data-months="6" aria-pressed="false">6개월</button><button type="button" data-months="7" aria-pressed="false">7개월</button></div>
       <fieldset class="discount-cards">
         <legend>할인 기간 산정 방식</legend>
         <div class="discount-options">
@@ -231,11 +231,15 @@ button[data-add][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--benefi
       <details>
         <summary>다음 요금제 할인과 이동 조건</summary>
         <div class="fields">
-          <label>다음 요금제 할인 방식<select name="nextMode" data-rule></select></label>
-          <label data-next="months">다음 요금제 할인 개월 수<input name="nextMonths" type="number" min="1" max="120"></label>
+          <label>다음 요금제 할인 방식<select name="nextMode">
+            <option value="anniversary">일할계산</option>
+            <option value="inclusive">월할계산</option>
+            <option value="unknown" selected>잘 모르겠어요</option>
+          </select></label>
+          <label data-next="months">다음 요금제 할인 개월 수<input name="nextMonths" type="number" min="0" max="120" placeholder="비우거나 0이면 할인 없음"></label>
           <label data-next="days">다음 요금제 할인 일수<input name="nextDays" type="number" min="1" max="3650"></label>
           <label data-next="fixed">다음 요금제 마지막 할인일<input name="nextLast" type="date"></label>
-          <label data-next="normal">다음 요금제 정상 월 요금<input name="nextNormal" type="number" min="0" max="10000000" placeholder="원"></label>
+          <label data-next="normal">다음 요금제 정상 월 요금<input name="nextNormal" type="number" min="0" max="10000000" placeholder="비우면 할인 없음"></label>
           <label data-next="edge">다음 요금제 월말 처리<select name="nextEdge"><option value="">두 경우 모두 계산</option><option value="transition">말일부터 정상 요금</option><option value="through">말일까지 할인</option></select></label>
           <label>유심비<input name="sim" type="number" min="0" max="10000000" placeholder="원"></label>
           <label>배송비<input name="delivery" type="number" min="0" max="10000000" placeholder="원"></label>
@@ -244,6 +248,7 @@ button[data-add][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--benefi
           <label>다음 요금제 개통 마감일<input name="latest" type="date"></label>
           <label>비교 종료일<input name="end" type="date"></label>
         </div>
+        <p class="hint">할인 개월 수를 비우거나 0으로 두거나, 정상 월 요금을 비우면 위에 입력한 다음 월 요금을 계속 적용해요.</p>
         <label>개통 불가 날짜 <input name="blocked" type="text" maxlength="700" placeholder="2027-01-01, 2027-01-02"></label>
         <label class="check"><input name="weekdays" type="checkbox">평일에만 개통할 수 있어요</label>
         <p class="hint">번호이동 제한, 공휴일, 가입 채널의 운영 시간에 따라 실제 개통 가능일이 달라요. 확인한 날짜를 입력해 주세요.</p>
@@ -563,7 +568,6 @@ const frequencies = {
 for (const select of document.querySelectorAll('[data-rule]')) {
   for (const [mode, label] of Object.entries(words)) select.add(new Option(label, mode));
 }
-form.elements.nextMode.value = 'none';
 const controls = Array.from(form.elements).filter(input => input.name && !input.closest('.benefit-card'));
 let calendar = [];
 let loadedFromLink = false;
@@ -697,7 +701,21 @@ function snapshot() {
 
 function restore(saved) {
   if (saved?.v !== 1 || !saved.form || !Array.isArray(saved.benefits)) return false;
-  applyControls(controls, saved.form);
+  const values = { ...saved.form };
+  if (values.nextMode === 'none') {
+    values.nextMode = 'unknown';
+    values.nextMonths = '';
+    values.nextNormal = '';
+  } else if (['fixed', 'days', 'exclude', 'next'].includes(values.nextMode)) {
+    // Older saved comparisons retain their rule without exposing it as a new choice.
+    const select = form.elements.nextMode;
+    if (!Array.from(select.options).some(option => option.value === values.nextMode)) {
+      const option = new Option(words[values.nextMode], values.nextMode);
+      option.hidden = true;
+      select.add(option);
+    }
+  }
+  applyControls(controls, values);
   for (const b of saved.benefits.slice(0, MAX_BENEFITS)) {
     if (!b || (['milli', 'sim', 'delivery'].includes(b.preset) && list.querySelector('[data-preset="' + b.preset + '"]'))) continue;
     card(b.preset, b);
@@ -707,15 +725,16 @@ function restore(saved) {
 
 function visibility(s) {
   const f = s.form;
+  const currentFlat = f.mode === 'none' || (f.months !== '' && Number(f.months) === 0 && !['fixed', 'days'].includes(f.mode));
   const months = mode => ['unknown', 'inclusive', 'anniversary', 'exclude', 'next'].includes(mode);
   for (const el of document.querySelectorAll('[data-group], [data-next]')) {
     const key = el.dataset.group ?? el.dataset.next;
     const mode = el.dataset.next ? f.nextMode : f.mode;
     const show = { months: months(mode), fixed: mode === 'fixed', days: mode === 'days',
-      normal: mode !== 'none', edge: ['unknown', 'anniversary'].includes(mode) };
+      normal: el.dataset.next ? true : !currentFlat, edge: ['unknown', 'anniversary'].includes(mode) };
     el.hidden = !show[key];
   }
-  $('#price-label').textContent = f.mode === 'none' ? '현재 월 요금' : '할인 기간 월 요금';
+  $('#price-label').textContent = currentFlat ? '현재 월 요금' : '할인 기간 월 요금';
   for (const button of form.querySelectorAll('[data-mode]')) {
     button.setAttribute('aria-pressed', button.dataset.mode === f.mode);
   }
@@ -787,12 +806,17 @@ function validate(s, t = C.today()) {
   }
   function rule(prefix = '') {
     const get = key => f[prefix ? prefix + key[0].toUpperCase() + key.slice(1) : key];
-    const name = prefix ? '다음 요금제 ' : '';
+    const next = prefix === 'next';
+    const name = next ? '다음 요금제 ' : '';
     const mode = get('mode');
+    if (next && (get('normal') ?? '') === '') return { mode: 'none' };
     const result = { mode, edge: get('edge') };
     if (mode === 'fixed') result.last = day(get('last'), name + '마지막 할인일', true);
     else if (mode === 'days') result.days = number(get('days'), name + '할인 일수', 1, 3650);
-    else if (mode !== 'none') result.months = number(get('months'), name + '할인 개월 수', 1, 120);
+    else if (mode !== 'none') {
+      result.months = number(get('months') ?? '', name + '할인 개월 수', 0, 120, next ? 0 : undefined);
+      if (result.months === 0) return { mode: 'none' };
+    }
     return result;
   }
   const start = day(f.start, '개통일', true);
@@ -1219,7 +1243,6 @@ $('#calendar').addEventListener('click', () => {
 $('#reset').addEventListener('click', () => {
   if (!confirm('입력값과 저장된 내용을 초기화할까요?')) return;
   form.reset();
-  form.elements.nextMode.value = 'none';
   list.replaceChildren();
   $('#allow-share').checked = false;
   $('#manual-copy').hidden = true;
